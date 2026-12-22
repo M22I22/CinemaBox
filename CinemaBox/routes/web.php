@@ -19,3 +19,7 @@ Route::get('/', [ScreeningController::class, 'index']);
 
 Route::get('/movies/search', [MovieController::class, 'search']);
 Route::get('/movies/{tmdb_id}', [MovieController::class, 'show']);
+
+Route::post('/screenings', [ScreeningController::class, 'store']);
+Route::patch('/screenings/{id}', [ScreeningController::class, 'update']);
+Route::delete('/screenings/{id}', [ScreeningController::class, 'destroy']);

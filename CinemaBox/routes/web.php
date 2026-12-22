@@ -19,3 +19,4 @@ Route::get('/', function () {
 });
 
 Route::get('/movies/search', [MovieController::class, 'search']);
+Route::get('/movies/{tmdb_id}', [MovieController::class, 'show']);

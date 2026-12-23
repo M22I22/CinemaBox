@@ -102,4 +102,36 @@ class TicketController extends Controller
             'total' => count($request->seats) * 8
         ], 201);
     }
+
+    private function verifyPin($pin)
+    {
+        return $pin === config('services.cinemabox.manager_pin');
+    }
+    
+    public function cancel(Request $request, $id)
+    {
+        $request->validate([
+            'pin' => 'required|string|digits:4'
+        ]);
+
+        if (!$this->verifyPin($request->pin)) {
+            return response()->json(['message' => 'Incorrect manager PIN.'], 403);
+        }
+
+        $ticket = Ticket::findOrFail($id);
+
+        if ($ticket->status == 'Cancelled') {
+            return response()->json(['message' => 'Ticket is already cancelled.'], 422);
+        }
+
+        $ticket->update([
+            'status' => 'Cancelled',
+            'cancelled_at' => now()
+        ]);
+
+        return response()->json([
+            'message' => 'Ticket cancelled successfully.'
+        ]);
+    }
+
 }

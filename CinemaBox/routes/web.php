@@ -28,3 +28,4 @@ Route::delete('/screenings/{id}', [ScreeningController::class, 'destroy']);
 Route::get('/reservations', [TicketController::class, 'index']);
 Route::get('/screenings/{id}/tickets/create', [TicketController::class, 'create']);
 Route::post('/screenings/{id}/tickets', [TicketController::class, 'store']);
+Route::patch('/tickets/{id}/cancel', [TicketController::class, 'cancel']);

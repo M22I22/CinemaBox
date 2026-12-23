@@ -33,6 +33,10 @@ return [
 
     'tmdb' => [
     'api_key' => env('TMDB_API_KEY'),
-],
+    ],
+
+    'cinemabox' => [
+    'manager_pin' => env('MANAGER_PIN'),
+    ],
 
 ];

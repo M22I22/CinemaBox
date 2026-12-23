@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\MovieController;
 use App\Http\Controllers\ScreeningController;
+use App\Http\Controllers\TicketController;
 
 /*
 |--------------------------------------------------------------------------
@@ -23,3 +24,7 @@ Route::get('/movies/{tmdb_id}', [MovieController::class, 'show']);
 Route::post('/screenings', [ScreeningController::class, 'store']);
 Route::patch('/screenings/{id}', [ScreeningController::class, 'update']);
 Route::delete('/screenings/{id}', [ScreeningController::class, 'destroy']);
+
+Route::get('/reservations', [TicketController::class, 'index']);
+Route::get('/screenings/{id}/tickets/create', [TicketController::class, 'create']);
+Route::post('/screenings/{id}/tickets', [TicketController::class, 'store']);

@@ -22,7 +22,8 @@ class TicketController extends Controller
 
     public function create($id)
     {
-        $screening = Screening::with('movie', 'cinema')->findOrFail($id);
+        $screening = Screening::with('movie', 'cinema')
+            ->findOrFail($id);
 
         $reservedSeats = Ticket::where('screening_id', $id)
             ->where('status', 'Reserved')
@@ -32,10 +33,16 @@ class TicketController extends Controller
             ->where('status', 'Cancelled')
             ->pluck('seat_number');
 
-        return response()->json([
+        $hasStarted = \Carbon\Carbon::parse(
+            $screening->screening_date . ' ' . $screening->start_time,
+            'Europe/Malta'
+        ) <= now('Europe/Malta');
+
+        return view('seats', [
             'screening' => $screening,
             'reservedSeats' => $reservedSeats,
-            'cancelledSeats' => $cancelledSeats
+            'cancelledSeats' => $cancelledSeats,
+            'hasStarted' => $hasStarted
         ]);
     }
 

@@ -118,6 +118,20 @@
                                 </div>
 
 
+                                <!-- Seat Reservation -->
+
+                                @if (\Carbon\Carbon::parse($date . ' ' . $slots[$i], 'Europe/Malta') > now('Europe/Malta'))
+
+                                    <div class="mt-3 text-start">
+                                        <a href="{{ url('/screenings/' . $screening->id . '/tickets/create') }}"
+                                           class="btn btn-dark btn-sm">
+                                            {{ $screening->available_seats > 0 ? 'Reserve Seats' : 'View Seats' }}
+                                        </a>
+                                    </div>
+
+                                @endif
+
+
                                 <!-- Screening Management -->
 
                                 @if ($screening->can_modify)

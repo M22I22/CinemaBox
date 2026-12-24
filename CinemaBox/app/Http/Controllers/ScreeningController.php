@@ -12,7 +12,7 @@ use Carbon\Carbon;
 
 class ScreeningController extends Controller
 {
-    public function index(Request $request)
+   public function index(Request $request)
     {
         $request->validate([
             'date' => 'nullable|date_format:Y-m-d'
@@ -35,6 +35,15 @@ class ScreeningController extends Controller
 
             $screening->available_seats =
                 $screening->cinema->capacity - $reservedSeats;
+
+            $start = \Carbon\Carbon::parse(
+                $screening->screening_date . ' ' . $screening->start_time,
+                'Europe/Malta'
+            );
+
+            $screening->can_modify =
+                $start > now('Europe/Malta') &&
+                !$screening->tickets()->exists();
         }
 
         return view('dashboard', [
@@ -43,7 +52,6 @@ class ScreeningController extends Controller
             'screenings' => $screenings
         ]);
     }
-
     private function getMovie($tmdb_id)
     {
         $movie = Movie::where('tmdb_id', $tmdb_id)->first();

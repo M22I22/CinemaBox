@@ -117,6 +117,35 @@
 
                                 </div>
 
+
+                                <!-- Screening Management -->
+
+                                @if ($screening->can_modify)
+
+                                    <div class="d-flex gap-2 mt-3">
+
+                                        <button type="button"
+                                                class="btn btn-outline-dark btn-sm"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#movieModal"
+                                                onclick="replaceSlot(
+                                                    {{ $screening->id }},
+                                                    {{ $cinema->id }},
+                                                    '{{ $slots[$i] }}'
+                                                )">
+                                            Replace
+                                        </button>
+
+                                        <button type="button"
+                                                class="btn btn-outline-danger btn-sm"
+                                                onclick="removeScreening({{ $screening->id }})">
+                                            Remove
+                                        </button>
+
+                                    </div>
+
+                                @endif
+
                             </td>
 
                             @php
@@ -127,15 +156,23 @@
 
                             <td class="bg-light py-4">
 
-                                <button type="button"
-                                        class="btn btn-outline-secondary"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#movieModal"
-                                        onclick="selectSlot({{ $cinema->id }}, '{{ $slots[$i] }}')">
+                                @if (\Carbon\Carbon::parse($date . ' ' . $slots[$i], 'Europe/Malta') > now('Europe/Malta'))
 
-                                    + Assign Movie
+                                    <button type="button"
+                                            class="btn btn-outline-secondary"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#movieModal"
+                                            onclick="selectSlot({{ $cinema->id }}, '{{ $slots[$i] }}')">
 
-                                </button>
+                                        + Assign Movie
+
+                                    </button>
+
+                                @else
+
+                                    <span class="text-muted">Slot Expired</span>
+
+                                @endif
 
                             </td>
 
@@ -162,7 +199,9 @@
 
                 <div class="modal-header">
 
-                    <h5 class="modal-title">Assign Movie</h5>
+                    <h5 class="modal-title" id="movieModalTitle">
+                        Assign Movie
+                    </h5>
 
                     <button type="button" class="btn-close"
                             data-bs-dismiss="modal">
@@ -204,15 +243,20 @@
 
         let selectedCinema;
         let selectedTime;
+        let selectedScreening = null;
         let assigningMovie = false;
 
 
-        // Remember the selected cinema and starting time
+        // Select an empty screening slot
 
         function selectSlot(cinema, time) {
 
             selectedCinema = cinema;
             selectedTime = time;
+            selectedScreening = null;
+
+            document.getElementById('movieModalTitle').textContent =
+                'Assign Movie';
 
             document.getElementById('selectedSlot').textContent =
                 'Cinema ' + cinema + ' - ' + time;
@@ -220,6 +264,19 @@
             document.getElementById('movieQuery').value = '';
 
             document.getElementById('movieResults').innerHTML = '';
+        }
+
+
+        // Select an existing screening to replace
+
+        function replaceSlot(screening, cinema, time) {
+
+            selectSlot(cinema, time);
+
+            selectedScreening = screening;
+
+            document.getElementById('movieModalTitle').textContent =
+                'Replace Movie';
         }
 
 
@@ -333,7 +390,7 @@
         }
 
 
-        // Assign the selected movie to a screening
+        // Assign or replace a movie
 
         async function assignMovie(tmdb_id) {
 
@@ -343,11 +400,20 @@
 
             assigningMovie = true;
 
+            let url = '/screenings';
+            let method = 'POST';
+
+            if (selectedScreening !== null) {
+
+                url = '/screenings/' + selectedScreening;
+                method = 'PATCH';
+            }
+
             try {
 
-                let response = await fetch('/screenings', {
+                let response = await fetch(url, {
 
-                    method: 'POST',
+                    method: method,
 
                     headers: {
                         'Content-Type': 'application/json',
@@ -369,7 +435,7 @@
                 let data = await response.json();
 
                 if (!response.ok) {
-                    alert(data.message || 'Unable to assign movie.');
+                    alert(data.message || 'Unable to save screening.');
                     return;
                 }
 
@@ -377,12 +443,59 @@
 
             } catch (error) {
 
-                alert('Unable to assign movie.');
+                alert('Unable to save screening.');
 
             } finally {
 
                 assigningMovie = false;
+            }
+        }
 
+
+        // Remove an existing screening
+
+        async function removeScreening(screening) {
+
+            if (assigningMovie) {
+                return;
+            }
+
+            if (!confirm('Are you sure you want to remove this screening?')) {
+                return;
+            }
+
+            assigningMovie = true;
+
+            try {
+
+                let response = await fetch('/screenings/' + screening, {
+
+                    method: 'DELETE',
+
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector(
+                            'meta[name="csrf-token"]'
+                        ).content
+                    }
+
+                });
+
+                if (!response.ok) {
+                    let data = await response.json();
+                    alert(data.message || 'Unable to remove screening.');
+                    return;
+                }
+
+                window.location.reload();
+
+            } catch (error) {
+
+                alert('Unable to remove screening.');
+
+            } finally {
+
+                assigningMovie = false;
             }
         }
 

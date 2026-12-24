@@ -9,12 +9,14 @@
         <h2>Screening Timetable</h2>
 
         <form method="GET" action="/" class="d-flex gap-2">
-            <input type="date" name="date" 
+
+            <input type="date" name="date"
                    value="{{ $date }}" class="form-control">
 
             <button type="submit" class="btn btn-dark">
                 View
             </button>
+
         </form>
 
     </div>
@@ -23,11 +25,15 @@
         $slots = ['10:00', '13:00', '16:00', '19:00'];
     @endphp
 
-    <table class="table table-bordered text-center align-middle">
+
+    <!-- Screening Timetable -->
+
+    <table class="table table-bordered text-center align-middle"
+           style="table-layout: fixed;">
 
         <thead class="table-dark">
             <tr>
-                <th>Cinema</th>
+                <th style="width: 12%;">Cinema</th>
                 <th>10:00 - 13:00</th>
                 <th>13:00 - 16:00</th>
                 <th>16:00 - 19:00</th>
@@ -40,6 +46,7 @@
             @foreach ($cinemas as $cinema)
 
                 <tr>
+
                     <th>{{ $cinema->name }}</th>
 
                     @for ($i = 0; $i < count($slots); $i++)
@@ -54,15 +61,61 @@
                         @if ($screening)
 
                             <td colspan="{{ $screening->slots_required }}"
-                                class="table-primary">
+                                class="table-primary p-3">
 
-                                <strong>{{ $screening->movie->title }}</strong>
+                                <div class="d-flex align-items-center gap-3 text-start">
 
-                                <br>
+                                    <!-- Movie Poster -->
 
-                                {{ substr($screening->start_time, 0, 5) }}
-                                -
-                                {{ substr($screening->end_time, 11, 5) }}
+                                    @if ($screening->movie->poster_path)
+
+                                        <img src="https://image.tmdb.org/t/p/w185{{ $screening->movie->poster_path }}"
+                                             width="75"
+                                             class="rounded"
+                                             alt="{{ $screening->movie->title }}">
+
+                                    @endif
+
+
+                                    <!-- Movie Information -->
+
+                                    <div>
+
+                                        <strong>
+                                            {{ $screening->movie->title }}
+                                        </strong>
+
+                                        <div class="small mt-1">
+
+                                            {{ substr($screening->start_time, 0, 5) }}
+                                            -
+                                            {{ substr($screening->end_time, 11, 5) }}
+
+                                        </div>
+
+
+                                        <!-- Available Seats -->
+
+                                        @if ($screening->available_seats > 0)
+
+                                            <span class="badge bg-success mt-2">
+                                                {{ $screening->available_seats }}
+                                                /
+                                                {{ $cinema->capacity }}
+                                                seats available
+                                            </span>
+
+                                        @else
+
+                                            <span class="badge bg-danger mt-2">
+                                                Sold Out
+                                            </span>
+
+                                        @endif
+
+                                    </div>
+
+                                </div>
 
                             </td>
 
@@ -73,7 +126,17 @@
                         @else
 
                             <td class="bg-light py-4">
-                                <span class="text-muted">+ Assign Movie</span>
+
+                                <button type="button"
+                                        class="btn btn-outline-secondary"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#movieModal"
+                                        onclick="selectSlot({{ $cinema->id }}, '{{ $slots[$i] }}')">
+
+                                    + Assign Movie
+
+                                </button>
+
                             </td>
 
                         @endif
@@ -87,5 +150,242 @@
         </tbody>
 
     </table>
+
+
+    <!-- Movie Search Popup -->
+
+    <div class="modal fade" id="movieModal" tabindex="-1">
+
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title">Assign Movie</h5>
+
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal">
+                    </button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <p id="selectedSlot"></p>
+
+                    <div class="d-flex gap-2 mb-3">
+
+                        <input type="text" id="movieQuery"
+                               class="form-control"
+                               placeholder="Enter movie title">
+
+                        <button type="button" class="btn btn-dark"
+                                onclick="searchMovies()">
+                            Search
+                        </button>
+
+                    </div>
+
+                    <div id="movieResults"></div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- JavaScript -->
+
+    <script>
+
+        let selectedCinema;
+        let selectedTime;
+        let assigningMovie = false;
+
+
+        // Remember the selected cinema and starting time
+
+        function selectSlot(cinema, time) {
+
+            selectedCinema = cinema;
+            selectedTime = time;
+
+            document.getElementById('selectedSlot').textContent =
+                'Cinema ' + cinema + ' - ' + time;
+
+            document.getElementById('movieQuery').value = '';
+
+            document.getElementById('movieResults').innerHTML = '';
+        }
+
+
+        // Search for movies using TMDB
+
+        function searchMovies() {
+
+            let query = document.getElementById('movieQuery').value;
+
+            let results = document.getElementById('movieResults');
+
+            if (query.trim() === '') {
+                results.textContent = 'Please enter a movie title.';
+                return;
+            }
+
+            results.textContent = 'Searching...';
+
+            fetch('/movies/search?query=' + encodeURIComponent(query), {
+                headers: {
+                    'Accept': 'application/json'
+                }
+            })
+
+            .then(response => {
+
+                if (!response.ok) {
+                    throw new Error('Search failed');
+                }
+
+                return response.json();
+            })
+
+            .then(data => {
+
+                results.innerHTML = '';
+
+                if (data.results.length === 0) {
+                    results.textContent = 'No movies found.';
+                }
+
+                data.results.forEach(movie => {
+
+                    let item = document.createElement('div');
+
+                    item.className =
+                        'border rounded p-2 mb-2 d-flex align-items-center gap-3';
+
+
+                    // Movie poster
+
+                    if (movie.poster_path) {
+
+                        let poster = document.createElement('img');
+
+                        poster.src =
+                            'https://image.tmdb.org/t/p/w92' + movie.poster_path;
+
+                        poster.width = 50;
+                        poster.className = 'rounded';
+                        poster.alt = movie.title;
+
+                        item.appendChild(poster);
+                    }
+
+
+                    // Movie title and release date
+
+                    let details = document.createElement('div');
+
+                    let title = document.createElement('strong');
+                    title.textContent = movie.title;
+
+                    let date = document.createElement('div');
+                    date.className = 'text-muted small';
+
+                    date.textContent =
+                        movie.release_date || 'Release date unavailable';
+
+                    details.appendChild(title);
+                    details.appendChild(date);
+
+                    item.appendChild(details);
+
+
+                    // Select movie button
+
+                    let button = document.createElement('button');
+
+                    button.type = 'button';
+                    button.className = 'btn btn-dark btn-sm ms-auto';
+                    button.textContent = 'Select';
+
+                    button.onclick = function() {
+                        assignMovie(movie.id);
+                    };
+
+                    item.appendChild(button);
+
+                    results.appendChild(item);
+
+                });
+
+            })
+
+            .catch(error => {
+
+                results.textContent = 'Unable to retrieve movies.';
+
+            });
+        }
+
+
+        // Assign the selected movie to a screening
+
+        async function assignMovie(tmdb_id) {
+
+            if (assigningMovie) {
+                return;
+            }
+
+            assigningMovie = true;
+
+            try {
+
+                let response = await fetch('/screenings', {
+
+                    method: 'POST',
+
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector(
+                            'meta[name="csrf-token"]'
+                        ).content
+                    },
+
+                    body: JSON.stringify({
+                        tmdb_id: tmdb_id,
+                        cinema_id: selectedCinema,
+                        screening_date: @json($date),
+                        start_time: selectedTime
+                    })
+
+                });
+
+                let data = await response.json();
+
+                if (!response.ok) {
+                    alert(data.message || 'Unable to assign movie.');
+                    return;
+                }
+
+                window.location.reload();
+
+            } catch (error) {
+
+                alert('Unable to assign movie.');
+
+            } finally {
+
+                assigningMovie = false;
+
+            }
+        }
+
+    </script>
 
 @endsection

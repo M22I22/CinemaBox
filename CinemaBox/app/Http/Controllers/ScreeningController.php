@@ -27,6 +27,16 @@ class ScreeningController extends Controller
             ->orderBy('start_time')
             ->get();
 
+        foreach ($screenings as $screening) {
+
+            $reservedSeats = $screening->tickets()
+                ->where('status', 'Reserved')
+                ->count();
+
+            $screening->available_seats =
+                $screening->cinema->capacity - $reservedSeats;
+        }
+
         return view('dashboard', [
             'date' => $date,
             'cinemas' => $cinemas,

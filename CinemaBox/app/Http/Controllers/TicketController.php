@@ -17,7 +17,9 @@ class TicketController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
-        return response()->json($tickets);
+        return view('reservations', [
+            'tickets' => $tickets
+        ]);
     }
 
     public function create($id)

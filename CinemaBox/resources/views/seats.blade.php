@@ -125,17 +125,96 @@
                 <p>Price per seat: <strong>€8.00</strong></p>
                 <hr>
                 <h4>Total: <span id="totalPrice">€0.00</span></h4>
-                <p class="text-muted small mb-0">Ticket submission will be added in the next stage.</p>
+                <hr>
+
+                <!-- Customer details -->
+                <h5>Customer Details</h5>
+
+                <form id="reservationForm">
+                    @csrf
+
+                    <div class="mb-3">
+                        <label for="firstName" class="form-label">First name</label>
+                        <input type="text" id="firstName" class="form-control"
+                               maxlength="50" required @if ($hasStarted) disabled @endif>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="lastName" class="form-label">Surname</label>
+                        <input type="text" id="lastName" class="form-control"
+                               maxlength="50" required @if ($hasStarted) disabled @endif>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="mobileNumber" class="form-label">Mobile number</label>
+                        <div class="input-group">
+                            <input type="tel" id="countryCode" class="form-control"
+                                   style="max-width: 85px;" value="+356"
+                                   aria-label="Country code" pattern="\+[0-9]{1,4}"
+                                   maxlength="5" required @if ($hasStarted) disabled @endif>
+
+                            <input type="password" id="mobileNumber" class="form-control"
+                                   inputmode="numeric" pattern="[0-9]{1,20}"
+                                   maxlength="20" required @if ($hasStarted) disabled @endif>
+
+                            <button type="button" id="mobileToggle" class="btn btn-outline-secondary"
+                                    onclick="toggleMobile()" @if ($hasStarted) disabled @endif>
+                                Show
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="reservationError" class="alert alert-danger d-none" role="alert"></div>
+
+                    <button type="submit" id="printButton" class="btn btn-dark w-100" disabled>
+                        Print Tickets
+                    </button>
+                </form>
             </div>
         </div>
 
     </div>
 
+    <!-- Successful reservation popup -->
+    <div class="modal fade" id="confirmationModal" tabindex="-1"
+         data-bs-backdrop="static" data-bs-keyboard="false"
+         aria-labelledby="confirmationTitle">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="confirmationTitle">Reservation Successful</h5>
+                </div>
+                <div class="modal-body">
+                    <p class="text-success">Tickets reserved successfully.</p>
+                    <p>Booking reference: <strong id="bookingReference"></strong></p>
+                    <p>Movie: <strong>{{ $screening->movie->title }}</strong></p>
+                    <p>Cinema: {{ $screening->cinema->name }}</p>
+                    <p>Date: {{ $screening->screening_date }}</p>
+                    <p>Time: {{ substr($screening->start_time, 0, 5) }}</p>
+                    <p>Seats: <strong id="confirmedSeats"></strong></p>
+                    <p>Total: <strong id="confirmedTotal"></strong></p>
+                    <p class="text-muted small mb-0">Ticket printing is simulated.</p>
+                </div>
+                <div class="modal-footer">
+                    <a href="{{ url('/') . '?date=' . $screening->screening_date }}"
+                       class="btn btn-dark">Back to Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         let selectedSeats = [];
+        let submitting = false;
+        let completed = false;
+        const hasStarted = @json($hasStarted);
+        const reservationForm = document.getElementById('reservationForm');
+
+        reservationForm.addEventListener('input', updatePrintButton);
+        reservationForm.addEventListener('submit', printTickets);
 
         function toggleSeat(button) {
-            if (button.disabled) {
+            if (button.disabled || submitting || completed) {
                 return;
             }
 
@@ -162,6 +241,98 @@
 
             document.getElementById('totalPrice').textContent =
                 '€' + (selectedSeats.length * 8).toFixed(2);
+
+            updatePrintButton();
+        }
+
+        function toggleMobile() {
+            let mobile = document.getElementById('mobileNumber');
+            let button = document.getElementById('mobileToggle');
+
+            if (mobile.type === 'password') {
+                mobile.type = 'text';
+                button.textContent = 'Hide';
+            } else {
+                mobile.type = 'password';
+                button.textContent = 'Show';
+            }
+        }
+
+        function updatePrintButton() {
+            let firstName = document.getElementById('firstName').value.trim();
+            let lastName = document.getElementById('lastName').value.trim();
+
+            document.getElementById('printButton').disabled =
+                hasStarted || submitting || completed || selectedSeats.length === 0 ||
+                firstName === '' || lastName === '' || !reservationForm.checkValidity();
+        }
+
+        function showError(message) {
+            let error = document.getElementById('reservationError');
+            error.textContent = message;
+            error.classList.remove('d-none');
+        }
+
+        async function printTickets(event) {
+            event.preventDefault();
+            updatePrintButton();
+
+            let button = document.getElementById('printButton');
+
+            if (button.disabled) {
+                return;
+            }
+
+            submitting = true;
+            updatePrintButton();
+            button.textContent = 'Processing...';
+            document.getElementById('reservationError').classList.add('d-none');
+
+            try {
+                let response = await fetch('/screenings/{{ $screening->id }}/tickets', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                    },
+                    body: JSON.stringify({
+                        first_name: document.getElementById('firstName').value.trim(),
+                        last_name: document.getElementById('lastName').value.trim(),
+                        country_code: document.getElementById('countryCode').value,
+                        mobile_number: document.getElementById('mobileNumber').value,
+                        seats: selectedSeats
+                    })
+                });
+
+                let data = await response.json();
+
+                if (!response.ok) {
+                    showError(data.message || 'Unable to reserve tickets.');
+                    return;
+                }
+
+                completed = true;
+
+                document.getElementById('bookingReference').textContent = data.booking_reference;
+                document.getElementById('confirmedSeats').textContent = selectedSeats.join(', ');
+                document.getElementById('confirmedTotal').textContent =
+                    '€' + (selectedSeats.length * 8).toFixed(2);
+
+                let modal = new bootstrap.Modal(document.getElementById('confirmationModal'));
+                modal.show();
+
+            } catch (error) {
+                if (completed) {
+                    showError('Tickets were reserved. Return to the dashboard.');
+                } else {
+                    showError('Unable to confirm the reservation. Check seat availability before retrying.');
+                }
+            } finally {
+                submitting = false;
+                button.textContent = completed ? 'Tickets Reserved' : 'Print Tickets';
+                updatePrintButton();
+            }
         }
     </script>
 

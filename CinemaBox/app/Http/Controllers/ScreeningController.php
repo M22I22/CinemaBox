@@ -27,7 +27,7 @@ class ScreeningController extends Controller
             ->orderBy('start_time')
             ->get();
 
-        return response()->json([
+        return view('dashboard', [
             'date' => $date,
             'cinemas' => $cinemas,
             'screenings' => $screenings

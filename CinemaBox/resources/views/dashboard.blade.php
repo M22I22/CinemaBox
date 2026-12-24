@@ -28,7 +28,8 @@
 
     <!-- Screening Timetable -->
 
-    <table class="table table-bordered text-center align-middle"
+    <div class="table-responsive">
+    <table class="table table-bordered text-center align-middle screening-table"
            style="table-layout: fixed;">
 
         <thead class="table-dark">
@@ -201,6 +202,7 @@
         </tbody>
 
     </table>
+    </div>
 
 
     <!-- Movie Search Popup -->

@@ -1,0 +1,147 @@
+/* Shared CinemaBox styling */
+body {
+    background-color: #f3f5f8;
+    color: #233044;
+    font-family: system-ui, Arial, sans-serif;
+}
+
+.cinemabox-nav {
+    background-color: #182538;
+    border-bottom: 3px solid #408e91;
+}
+
+.navbar-brand {
+    font-size: 1.4rem;
+    letter-spacing: 0.4px;
+}
+
+.cinemabox-nav .nav-link {
+    padding: 8px 14px;
+    border-radius: 6px;
+    color: #d7dfe9;
+}
+
+.cinemabox-nav .nav-link.active,
+.cinemabox-nav .nav-link:hover {
+    background-color: #34455d;
+    color: white;
+}
+
+h2, h4, h5 {
+    font-weight: 650;
+}
+
+.card, .modal-content {
+    border: 1px solid #dce2e9;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(24, 37, 56, 0.06);
+}
+
+.modal-header, .modal-footer {
+    border-color: #e3e8ef;
+    padding: 16px 20px;
+}
+
+.modal-body {
+    padding: 20px;
+}
+
+.btn {
+    border-radius: 7px;
+    font-weight: 500;
+}
+
+.btn-dark {
+    --bs-btn-bg: #26394f;
+    --bs-btn-border-color: #26394f;
+    --bs-btn-hover-bg: #17283b;
+    --bs-btn-hover-border-color: #17283b;
+}
+
+.form-control {
+    border-color: #cbd4df;
+    border-radius: 7px;
+}
+
+.form-control:focus {
+    border-color: #408e91;
+    box-shadow: 0 0 0 3px rgba(64, 142, 145, 0.15);
+}
+
+.table-responsive {
+    background: white;
+    border: 1px solid #dce2e9;
+    border-radius: 10px;
+}
+
+.table {
+    --bs-table-border-color: #dce2e9;
+    margin-bottom: 0;
+}
+
+.table-dark {
+    --bs-table-bg: #26394f;
+    --bs-table-border-color: #415169;
+    --bs-table-color: #ffffff;
+}
+
+.table th, .table td {
+    padding: 12px;
+    vertical-align: middle;
+}
+
+/* Dashboard timetable */
+.screening-table {
+    min-width: 1100px;
+}
+
+.screening-table tbody tr {
+    height: 185px;
+}
+
+.screening-table tbody th {
+    background-color: #ffffff;
+}
+
+.screening-table .table-primary {
+    --bs-table-bg: #e6eff9;
+    --bs-table-color: #233044;
+}
+
+.screening-table .badge {
+    white-space: normal;
+    line-height: 1.4;
+}
+
+.screening-table img {
+    flex-shrink: 0;
+}
+
+/* Reservations history */
+#ticketTable thead th {
+    white-space: nowrap;
+}
+
+#ticketTable tbody td {
+    font-size: 0.9rem;
+}
+
+#ticketTable td:nth-child(2) {
+    min-width: 150px;
+}
+
+/* Seat selection: retain the existing colour states */
+.seat:not(:disabled):hover {
+    outline: 2px solid #34455d;
+    outline-offset: 2px;
+}
+
+.seat:focus-visible {
+    outline: 3px solid #34455d;
+    outline-offset: 2px;
+}
+
+#totalPrice {
+    color: #146c43;
+    font-weight: bold;
+}

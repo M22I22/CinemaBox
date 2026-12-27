@@ -83,7 +83,7 @@ class TicketController extends Controller
             return response()->json(['message' => 'Screening has already started.'], 422);
         }
 
-        // Check all selected seats before creating tickets
+        
         foreach ($request->seats as $seat) {
             if ($this->isSeatReserved($id, $seat)) {
                 return response()->json(['message' => 'Seat ' . $seat . ' is already reserved.'], 422);
@@ -116,7 +116,7 @@ class TicketController extends Controller
     {
         return $pin === config('services.cinemabox.manager_pin');
     }
-    
+
     public function cancel(Request $request, $id)
     {
         $request->validate([

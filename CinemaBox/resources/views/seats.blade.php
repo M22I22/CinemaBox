@@ -185,7 +185,9 @@
                     <h5 class="modal-title" id="confirmationTitle">Reservation Successful</h5>
                 </div>
                 <div class="modal-body">
-                    <p class="text-success">Tickets reserved successfully.</p>
+                    <div class="alert alert-success" role="alert">
+                        Tickets reserved successfully.
+                    </div>
                     <p>Booking reference: <strong id="bookingReference"></strong></p>
                     <p>Movie: <strong>{{ $screening->movie->title }}</strong></p>
                     <p>Cinema: {{ $screening->cinema->name }}</p>
@@ -267,7 +269,7 @@
                 firstName === '' || lastName === '' || !reservationForm.checkValidity();
         }
 
-        function showError(message) {
+        function showReservationError(message) {
             let error = document.getElementById('reservationError');
             error.textContent = message;
             error.classList.remove('d-none');
@@ -308,7 +310,7 @@
                 let data = await response.json();
 
                 if (!response.ok) {
-                    showError(data.message || 'Unable to reserve tickets.');
+                    showReservationError(data.message || 'Unable to reserve tickets.');
                     return;
                 }
 
@@ -324,9 +326,9 @@
 
             } catch (error) {
                 if (completed) {
-                    showError('Tickets were reserved. Return to the dashboard.');
+                    showReservationError('Tickets were reserved. Return to the dashboard.');
                 } else {
-                    showError('Unable to confirm the reservation. Check seat availability before retrying.');
+                    showReservationError('Unable to confirm the reservation. Check seat availability before retrying.');
                 }
             } finally {
                 submitting = false;

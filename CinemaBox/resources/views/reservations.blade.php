@@ -93,7 +93,7 @@
                     <label for="managerPin" class="form-label">Manager PIN</label>
                     <input type="password" id="managerPin" class="form-control"
                            maxlength="4" inputmode="numeric" autocomplete="off">
-                    <div id="cancelError" class="text-danger mt-2" role="alert"></div>
+                    <div id="cancelError" class="alert alert-danger mt-3 d-none" role="alert"></div>
                 </div>
 
                 <div class="modal-footer">
@@ -112,6 +112,28 @@
         let ascending = true;
         let selectedTicket = null;
         let cancelling = false;
+
+        // Show the cancellation success message after the page reloads.
+        document.addEventListener('DOMContentLoaded', function() {
+            let message = sessionStorage.getItem('reservationsSuccess');
+
+            if (message) {
+                sessionStorage.removeItem('reservationsSuccess');
+                showSuccess(message);
+            }
+        });
+
+        function showCancelError(message) {
+            let error = document.getElementById('cancelError');
+            error.textContent = message;
+            error.classList.remove('d-none');
+        }
+
+        function hideCancelError() {
+            let error = document.getElementById('cancelError');
+            error.textContent = '';
+            error.classList.add('d-none');
+        }
 
         // Search all displayed ticket information.
         function searchTickets() {
@@ -183,7 +205,7 @@
             selectedTicket = id;
             document.getElementById('cancelDetails').textContent = 'Cancel ticket #' + id + '?';
             document.getElementById('managerPin').value = '';
-            document.getElementById('cancelError').textContent = '';
+            hideCancelError();
         }
 
         // Send the ticket ID and PIN to the existing controller.
@@ -193,17 +215,16 @@
             }
 
             let pin = document.getElementById('managerPin').value;
-            let error = document.getElementById('cancelError');
             let button = document.getElementById('cancelButton');
 
             if (!/^\d{4}$/.test(pin)) {
-                error.textContent = 'Please enter a four-digit PIN.';
+                showCancelError('Please enter a four-digit PIN.');
                 return;
             }
 
             cancelling = true;
             button.disabled = true;
-            error.textContent = '';
+            hideCancelError();
 
             try {
                 let response = await fetch('/tickets/' + selectedTicket + '/cancel', {
@@ -218,14 +239,15 @@
 
                 if (!response.ok) {
                     let data = await response.json();
-                    error.textContent = data.message || 'Unable to cancel ticket.';
+                    showCancelError(data.message || 'Unable to cancel ticket.');
                     return;
                 }
 
+                sessionStorage.setItem('reservationsSuccess', 'Ticket successfully cancelled.');
                 window.location.reload();
 
             } catch (e) {
-                error.textContent = 'Unable to cancel ticket.';
+                showCancelError('Unable to cancel ticket.');
             } finally {
                 cancelling = false;
                 button.disabled = false;

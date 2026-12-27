@@ -153,7 +153,9 @@
 
                                         <button type="button"
                                                 class="btn btn-outline-danger btn-sm"
-                                                onclick="removeScreening({{ $screening->id }})">
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#removeModal"
+                                                onclick="selectRemoval({{ $screening->id }})">
                                             Remove
                                         </button>
 
@@ -242,7 +244,58 @@
 
                     </div>
 
+                    <div id="movieError" class="alert alert-danger d-none"
+                         role="alert"></div>
+
                     <div id="movieResults"></div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Remove Screening Confirmation -->
+
+    <div class="modal fade" id="removeModal" tabindex="-1"
+         aria-labelledby="removeModalTitle"
+         data-bs-backdrop="static" data-bs-keyboard="false">
+
+        <div class="modal-dialog modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title" id="removeModalTitle">Remove Screening</h5>
+
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal" aria-label="Close"></button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <p class="fw-semibold">Are you sure you want to remove this screening?</p>
+                    <p class="text-muted mb-0">This action cannot be undone.</p>
+
+                    <div id="removeError" class="alert alert-danger d-none mt-3"
+                         role="alert"></div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button" class="btn btn-secondary"
+                            data-bs-dismiss="modal">Cancel</button>
+
+                    <button type="button" id="confirmRemoveButton"
+                            class="btn btn-danger" onclick="removeScreening()">
+                        Remove Screening
+                    </button>
 
                 </div>
 
@@ -261,12 +314,41 @@
         let selectedTime;
         let selectedScreening = null;
         let assigningMovie = false;
+        let selectedRemoval = null;
+
+
+        // Display errors inside the movie search popup
+
+        function showMovieError(message) {
+            let alertBox = document.getElementById('movieError');
+            alertBox.textContent = message;
+            alertBox.classList.remove('d-none');
+        }
+
+        function hideMovieError() {
+            let alertBox = document.getElementById('movieError');
+            alertBox.classList.add('d-none');
+            alertBox.textContent = '';
+        }
+
+
+        // Display the success message once after reloading
+
+        document.addEventListener('DOMContentLoaded', function() {
+            let message = sessionStorage.getItem('dashboardSuccess');
+
+            if (message) {
+                sessionStorage.removeItem('dashboardSuccess');
+                showSuccess(message);
+            }
+        });
 
 
         // Select an empty screening slot
 
         function selectSlot(cinema, time) {
 
+            hideMovieError();
             selectedCinema = cinema;
             selectedTime = time;
             selectedScreening = null;
@@ -300,12 +382,15 @@
 
         function searchMovies() {
 
+            hideMovieError();
+
             let query = document.getElementById('movieQuery').value;
 
             let results = document.getElementById('movieResults');
 
             if (query.trim() === '') {
-                results.textContent = 'Please enter a movie title.';
+                results.textContent = '';
+                showMovieError('Please enter a movie title.');
                 return;
             }
 
@@ -400,7 +485,8 @@
 
             .catch(error => {
 
-                results.textContent = 'Unable to retrieve movies.';
+                results.textContent = '';
+                showMovieError('Unable to retrieve movies.');
 
             });
         }
@@ -415,6 +501,8 @@
             }
 
             assigningMovie = true;
+
+            hideMovieError();
 
             let url = '/screenings';
             let method = 'POST';
@@ -451,15 +539,21 @@
                 let data = await response.json();
 
                 if (!response.ok) {
-                    alert(data.message || 'Unable to save screening.');
+                    showMovieError(data.message || 'Unable to save screening.');
                     return;
                 }
+
+                sessionStorage.setItem('dashboardSuccess',
+                    method === 'PATCH'
+                        ? 'Movie successfully replaced.'
+                        : 'Movie successfully assigned.'
+                );
 
                 window.location.reload();
 
             } catch (error) {
 
-                alert('Unable to save screening.');
+                showMovieError('Unable to save screening.');
 
             } finally {
 
@@ -468,23 +562,38 @@
         }
 
 
-        // Remove an existing screening
+        // Remember the screening selected for removal
 
-        async function removeScreening(screening) {
+        function selectRemoval(screening) {
 
-            if (assigningMovie) {
-                return;
-            }
+            selectedRemoval = screening;
+            document.getElementById('removeError').textContent = '';
+            document.getElementById('removeError').classList.add('d-none');
+        }
 
-            if (!confirm('Are you sure you want to remove this screening?')) {
+
+        // Remove the screening after confirmation
+
+        async function removeScreening() {
+
+            if (assigningMovie || selectedRemoval === null) {
                 return;
             }
 
             assigningMovie = true;
 
+            let errorBox = document.getElementById('removeError');
+            let buttons = document.querySelectorAll('#removeModal button');
+            let confirmButton = document.getElementById('confirmRemoveButton');
+
+            errorBox.classList.add('d-none');
+            errorBox.textContent = '';
+            buttons.forEach(button => button.disabled = true);
+            confirmButton.textContent = 'Removing...';
+
             try {
 
-                let response = await fetch('/screenings/' + screening, {
+                let response = await fetch('/screenings/' + selectedRemoval, {
 
                     method: 'DELETE',
 
@@ -499,19 +608,27 @@
 
                 if (!response.ok) {
                     let data = await response.json();
-                    alert(data.message || 'Unable to remove screening.');
+                    errorBox.textContent = data.message || 'Unable to remove screening.';
+                    errorBox.classList.remove('d-none');
                     return;
                 }
+
+                sessionStorage.setItem('dashboardSuccess',
+                    'Screening successfully removed.'
+                );
 
                 window.location.reload();
 
             } catch (error) {
 
-                alert('Unable to remove screening.');
+                errorBox.textContent = 'Unable to remove screening.';
+                errorBox.classList.remove('d-none');
 
             } finally {
 
                 assigningMovie = false;
+                buttons.forEach(button => button.disabled = false);
+                confirmButton.textContent = 'Remove Screening';
             }
         }
 
